@@ -1,0 +1,24 @@
+=======================================================
+ BÁO CÁO TỔNG HỢP NĂNG LƯỢNG & ĐỘ MƯỢT QUỸ ĐẠO
+=======================================================
+
+Thời gian chạy: 44.72 s
+Vật cản phát hiện: 0
+Số lần Replan: 0
+
+--- 1. QUÃNG ĐƯỜNG (px) ---
+- Tổng quãng đường: 482.13 px
+- Quãng đường thẳng: 159.55 px
+- Quãng đường cua/rẽ: 322.58 px
+
+--- 2. NĂNG LƯỢNG (EU) ---
+- Năng lượng đi thẳng: 159.55 EU
+- Năng lượng cua/rẽ: 444.71 EU
+- Số lần đảo chiều: 69
+- Năng lượng đảo chiều: 1035.00 EU
+=> TỔNG NĂNG LƯỢNG TIÊU THỤ: 1639.27 EU
+
+--- 3. ĐỘ MƯỢT (SMOOTHNESS) ---
+- Hàm phạt độ mượt: 2.7965 rad^2
+- Góc rẽ gắt nhất: 5.23 độ
+- Điểm độ mượt trung bình F_S: 0.031313 rad

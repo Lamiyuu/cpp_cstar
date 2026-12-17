@@ -1,0 +1,2 @@
+=== GHI CHÚ TREO/ĐƠ CHO BI-RRT* (2026-11-26 10:59:31) ===
+[11:01:25] HANG_NODE_LIMIT | AC12_0006 | Run 8/10 | Stage 2/4 | t=8.1s

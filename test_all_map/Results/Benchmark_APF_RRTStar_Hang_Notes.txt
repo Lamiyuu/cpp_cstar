@@ -1,0 +1,25 @@
+=== GHI CHÚ TREO/ĐƠ CHO APF-RRT* (2026-11-26 10:49:18) ===
+[10:49:42] TIMEOUT | AC12_0001 | Run 1/10 | Stage 2/3 | t=15.2s
+[10:49:56] HANG_NODE_LIMIT | AC12_0001 | Run 2/10 | Stage 2/3 | t=14.3s
+[10:50:12] TIMEOUT | AC12_0001 | Run 3/10 | Stage 2/3 | t=15.1s
+[10:51:32] TIMEOUT | AC12_0005 | Run 10/10 | Stage 3/4 | t=15.5s
+[10:51:55] HANG_NODE_LIMIT | AC12_0006 | Run 1/10 | Stage 4/4 | t=23.5s
+[10:52:20] HANG_NODE_LIMIT | AC12_0006 | Run 2/10 | Stage 3/4 | t=24.4s
+[10:52:44] HANG_NODE_LIMIT | AC12_0006 | Run 3/10 | Stage 3/4 | t=23.9s
+[10:53:15] HANG_NODE_LIMIT | AC12_0008 | Run 1/10 | Stage 1/2 | t=13.0s
+[10:53:31] TIMEOUT | AC12_0008 | Run 2/10 | Stage 2/2 | t=15.2s
+[10:53:43] HANG_NODE_LIMIT | AC12_0008 | Run 3/10 | Stage 1/2 | t=12.3s
+[10:54:07] TIMEOUT | AC12_0010 | Run 1/10 | Stage 1/3 | t=15.0s
+[10:54:22] TIMEOUT | AC12_0010 | Run 2/10 | Stage 1/3 | t=15.0s
+[10:54:37] TIMEOUT | AC12_0010 | Run 3/10 | Stage 1/3 | t=15.0s
+[10:54:52] TIMEOUT | AC12_0011 | Run 1/10 | Stage 1/3 | t=15.1s
+[10:55:07] HANG_NODE_LIMIT | AC12_0011 | Run 2/10 | Stage 1/3 | t=14.7s
+[10:55:22] TIMEOUT | AC12_0011 | Run 3/10 | Stage 1/3 | t=15.0s
+[10:56:13] TIMEOUT | AC12_0013 | Run 1/10 | Stage 2/3 | t=15.1s
+[10:56:34] TIMEOUT | AC12_0013 | Run 7/10 | Stage 2/3 | t=15.2s
+[10:57:04] HANG_NODE_LIMIT | AC12_0016 | Run 1/10 | Stage 1/5 | t=17.3s
+[10:57:16] HANG_NODE_LIMIT | AC12_0016 | Run 2/10 | Stage 1/5 | t=12.8s
+[10:57:34] HANG_NODE_LIMIT | AC12_0016 | Run 3/10 | Stage 1/5 | t=17.9s
+[10:58:23] TIMEOUT | AC12_0018 | Run 1/10 | Stage 2/3 | t=15.3s
+[10:58:38] TIMEOUT | AC12_0018 | Run 2/10 | Stage 2/3 | t=15.2s
+[10:58:54] TIMEOUT | AC12_0018 | Run 3/10 | Stage 2/3 | t=15.3s

@@ -1,0 +1,4 @@
+﻿Tên Bản Đồ,Thời Gian (s),Vật Cản Phát Hiện,Số Lần Replan,Tổng Quãng Đường (px),Quãng Đường Thẳng (px),Quãng Đường Cua/Rẽ (px),Năng Lượng Đi Thẳng (EU),Năng Lượng Cua/Rẽ (EU),Số Lần Đảo Chiều,Năng Lượng Đảo Chiều (EU),Tổng Năng Lượng Tiêu Thụ (EU),Hàm Phạt Độ Mượt (rad^2),Góc Rẽ Gắt Nhất (độ),Điểm Độ Mượt Trung Bình F_S (rad)
+MCPP_Original_parking_lot_1.jpg,43.47,0,0,477.01,140.6,336.41,140.6,456.65,75,1125.0,1722.25,3.0134,5.23,0.034817
+MCPP_Original_parking_lot_1.jpg,44.72,0,0,482.13,159.55,322.58,159.55,444.71,69,1035.0,1639.27,2.7965,5.23,0.031313
+MCPP_Original_parking_lot_2.jpg,98.48,1,1,723.67,263.84,459.83,263.84,620.82,83,1245.0,2129.65,3.7448,5.23,0.032135

@@ -1,113 +1,157 @@
-import numpy as np
 import math
-from config import *
+from config import (
+    CAR_L,
+    CAR_WIDTH,
+    DT,
+    MAX_STEER,
+    SIM_TIME,
+    VELOCITY_MAX,
+    VELOCITY_MIN,
+)
+
+_TWO_PI = 2.0 * math.pi
+_HALF_CAR_W = CAR_WIDTH * 0.5
+_REAR_OVERHANG = 1.0
+_FRONT_OVERHANG = 1.0
+_CAR_LOCAL_CORNERS = (
+    (-_REAR_OVERHANG, _HALF_CAR_W),
+    (-_REAR_OVERHANG, -_HALF_CAR_W),
+    (CAR_L + _FRONT_OVERHANG, -_HALF_CAR_W),
+    (CAR_L + _FRONT_OVERHANG, _HALF_CAR_W),
+)
+
 
 def normalize_angle(angle):
-    return (angle + math.pi) % (2 * math.pi) - math.pi
+    return (angle + math.pi) % _TWO_PI - math.pi
 
-def mod2pi(theta): 
-    return theta - 2.0 * math.pi * math.floor(theta / 2.0 / math.pi)
 
-def dist(a, b): 
-    return np.linalg.norm(np.array(a) - np.array(b))
+def mod2pi(theta):
+    return theta - _TWO_PI * math.floor(theta / _TWO_PI)
+
+
+def dist(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
 
 def point_in_polygon(point, polygon):
+    if not polygon:
+        return False
     x, y = point
-    if not polygon: return False
-    n = len(polygon)
     inside = False
-    p1x, p1y = polygon[0]
-    for i in range(n + 1):
-        p2x, p2y = polygon[i % n]
-        if y > min(p1y, p2y):
-            if y <= max(p1y, p2y):
-                if x <= max(p1x, p2x):
-                    if p1y != p2y: xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
-                    if p1x == p2x or x <= xinters: inside = not inside
+    p1x, p1y = polygon[-1]
+    for p2x, p2y in polygon:
+        if (p1y > y) != (p2y > y):
+            xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+            if x <= xinters:
+                inside = not inside
         p1x, p1y = p2x, p2y
     return inside
 
+
 def point_to_segment_dist(px, py, ax, ay, bx, by):
-    l2 = (bx - ax)**2 + (by - ay)**2
-    if l2 == 0: return math.hypot(px - ax, py - ay)
-    t = max(0.0, min(1.0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l2))
-    proj_x = ax + t * (bx - ax)
-    proj_y = ay + t * (by - ay)
-    return math.hypot(px - proj_x, py - proj_y)
+    dx = bx - ax
+    dy = by - ay
+    l2 = dx * dx + dy * dy
+    if l2 == 0.0:
+        return math.hypot(px - ax, py - ay)
+    t = ((px - ax) * dx + (py - ay) * dy) / l2
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
 
 def get_car_corners(x, y, yaw):
-    rear_overhang = 1.0; front_overhang = 1.0
-    local = [(-rear_overhang, CAR_WIDTH/2), (-rear_overhang, -CAR_WIDTH/2),
-             (CAR_L + front_overhang, -CAR_WIDTH/2), (CAR_L + front_overhang, CAR_WIDTH/2)]
-    world = []
-    c, s = math.cos(yaw), math.sin(yaw)
-    for lx, ly in local:
-        world.append((lx*c - ly*s + x, lx*s + ly*c + y))
-    return world
+    c = math.cos(yaw)
+    s = math.sin(yaw)
+    return [
+        (lx * c - ly * s + x, lx * s + ly * c + y)
+        for lx, ly in _CAR_LOCAL_CORNERS
+    ]
+
 
 def simulate_step(x, y, yaw, steer, direction, sim_time=SIM_TIME):
-    path_x, path_y, path_yaw = [x], [y], [yaw]
+    path_x = [x]
+    path_y = [y]
+    path_yaw = [yaw]
     steps = int(sim_time / DT)
+
     base_vel = VELOCITY_MIN if direction == -1 else VELOCITY_MAX
-    steer_factor = abs(steer) / MAX_STEER
-    current_vel = base_vel * (1.0 - 0.5 * steer_factor)
+    current_vel = base_vel * (1.0 - 0.5 * (abs(steer) / MAX_STEER))
     v = current_vel * direction
+    v_dt = v * DT
+    yaw_rate_dt = (v / CAR_L) * math.tan(steer) * DT
 
     for _ in range(steps):
-        x += v * math.cos(yaw) * DT
-        y += v * math.sin(yaw) * DT
-        yaw += (v / CAR_L) * math.tan(steer) * DT
-        yaw = normalize_angle(yaw)
-        path_x.append(x); path_y.append(y); path_yaw.append(yaw)
+        x += v_dt * math.cos(yaw)
+        y += v_dt * math.sin(yaw)
+        yaw = normalize_angle(yaw + yaw_rate_dt)
+        path_x.append(x)
+        path_y.append(y)
+        path_yaw.append(yaw)
+
     return x, y, yaw, path_x, path_y, path_yaw
 
-# --- BỘ GIẢI REEDS-SHEPP ---
+
+# ==========================================
+# BỘ GIẢI REEDS-SHEPP
+# ==========================================
 class RSPath:
     def __init__(self, lengths, modes, total_len):
-        self.lengths = lengths  
-        self.modes = modes      
+        self.lengths = lengths
+        self.modes = modes
         self.length = total_len
-        self.x, self.y, self.yaw = [], [], []
+        self.x = []
+        self.y = []
+        self.yaw = []
+
 
 def LSL(a, b, d):
     sa, sb, ca, cb = math.sin(a), math.sin(b), math.cos(a), math.cos(b)
-    p_sq = 2 + d*d - (2*math.cos(a - b)) + (2*d*(sa - sb))
-    if p_sq < 0: return None
-    tmp = math.atan2((cb - ca), (d + sa - sb))
+    p_sq = 2.0 + d * d - 2.0 * math.cos(a - b) + 2.0 * d * (sa - sb)
+    if p_sq < 0.0:
+        return None
+    tmp = math.atan2(cb - ca, d + sa - sb)
     return mod2pi(-a + tmp), math.sqrt(p_sq), mod2pi(b - tmp), ["L", "S", "L"]
+
 
 def RSR(a, b, d):
     sa, sb, ca, cb = math.sin(a), math.sin(b), math.cos(a), math.cos(b)
-    p_sq = 2 + d*d - (2*math.cos(a - b)) + (2*d*(sb - sa))
-    if p_sq < 0: return None
-    tmp = math.atan2((ca - cb), (d - sa + sb))
+    p_sq = 2.0 + d * d - 2.0 * math.cos(a - b) + 2.0 * d * (sb - sa)
+    if p_sq < 0.0:
+        return None
+    tmp = math.atan2(ca - cb, d - sa + sb)
     return mod2pi(a - tmp), math.sqrt(p_sq), mod2pi(-b + tmp), ["R", "S", "R"]
+
 
 def LSR(a, b, d):
     sa, sb, ca, cb = math.sin(a), math.sin(b), math.cos(a), math.cos(b)
-    p_sq = -2 + d*d + (2*math.cos(a - b)) + (2*d*(sa + sb))
-    if p_sq < 0: return None
+    p_sq = -2.0 + d * d + 2.0 * math.cos(a - b) + 2.0 * d * (sa + sb)
+    if p_sq < 0.0:
+        return None
     p = math.sqrt(p_sq)
-    tmp = math.atan2((-ca - cb), (d + sa + sb)) - math.atan2(-2.0, p)
+    tmp = math.atan2(-ca - cb, d + sa + sb) - math.atan2(-2.0, p)
     return mod2pi(-a + tmp), p, mod2pi(-mod2pi(b) + tmp), ["L", "S", "R"]
+
 
 def RSL(a, b, d):
     sa, sb, ca, cb = math.sin(a), math.sin(b), math.cos(a), math.cos(b)
-    p_sq = d*d - 2 + (2*math.cos(a - b)) - (2*d*(sa + sb))
-    if p_sq < 0: return None
+    p_sq = d * d - 2.0 + 2.0 * math.cos(a - b) - 2.0 * d * (sa + sb)
+    if p_sq < 0.0:
+        return None
     p = math.sqrt(p_sq)
-    tmp = math.atan2((ca + cb), (d - sa - sb)) - math.atan2(2.0, p)
+    tmp = math.atan2(ca + cb, d - sa - sb) - math.atan2(2.0, p)
     return mod2pi(a - tmp), p, mod2pi(b - tmp), ["R", "S", "L"]
+
 
 def CCC_FBF(alpha, beta, d):
     x = d * math.cos(alpha)
     y = -d * math.sin(alpha)
     phi = normalize_angle(beta - alpha)
-    best_t, best_p, best_q, best_mode = None, None, None, None
-    min_len = float('inf')
 
-    def calc_LRL(X, Y, PHI):
-        u1 = math.sqrt((X - math.sin(PHI))**2 + (Y - 1.0 + math.cos(PHI))**2)
+    def calc_lrl(X, Y, PHI):
+        u1 = math.hypot(X - math.sin(PHI), Y - 1.0 + math.cos(PHI))
         if u1 <= 4.0:
             P = -2.0 * math.asin(0.25 * u1)
             T = mod2pi(math.atan2(Y - 1.0 + math.cos(PHI), X - math.sin(PHI)) + 0.5 * P + math.pi)
@@ -115,132 +159,162 @@ def CCC_FBF(alpha, beta, d):
             return T, P, Q
         return None
 
-    res_LRL = calc_LRL(x, y, phi)
-    if res_LRL:
-        t, p, q = res_LRL
-        l = abs(t) + abs(p) + abs(q)
-        if l < min_len:
-            min_len = l
-            best_t, best_p, best_q, best_mode = t, p, q, ["L", "R", "L"]
+    best = None
+    min_len = float("inf")
 
-    res_RLR = calc_LRL(x, -y, -phi)
-    if res_RLR:
-        t, p, q = res_RLR
-        l = abs(t) + abs(p) + abs(q)
-        if l < min_len:
-            best_t, best_p, best_q, best_mode = t, p, q, ["R", "L", "R"]
+    for sign, modes in ((1.0, ["L", "R", "L"]), (-1.0, ["R", "L", "R"])):
+        res = calc_lrl(x, sign * y, sign * phi)
+        if res:
+            t, p, q = res
+            total = abs(t) + abs(p) + abs(q)
+            if total < min_len:
+                min_len = total
+                best = (t, p, q, modes)
+    return best
 
-    if best_mode: return best_t, best_p, best_q, best_mode
-    return None
+
+_RS_FUNCS = (LSL, RSR, LSR, RSL, CCC_FBF)
+
+
+def _flip_modes(modes):
+    return ["R" if m == "L" else ("L" if m == "R" else "S") for m in modes]
+
 
 def reeds_shepp_planning(sx, sy, syaw, ex, ey, eyaw, c):
-    dx = ex - sx; dy = ey - sy
-    lex = math.cos(syaw) * dx + math.sin(syaw) * dy
-    ley = math.sin(syaw) * dx - math.cos(syaw) * dy  
-    leyaw = normalize_angle(-(eyaw - syaw)) 
-    D = math.sqrt(lex**2 + ley**2); d = D / c 
-    phi = math.atan2(ley, lex)
-    
-    alpha = normalize_angle(-phi); beta = normalize_angle(leyaw - phi)
-    best_p = None; min_l = float('inf')
-    
-    def flip_modes(modes): return ["R" if m == "L" else ("L" if m == "R" else "S") for m in modes]
+    dx = ex - sx
+    dy = ey - sy
+    cs = math.cos(syaw)
+    sn = math.sin(syaw)
+    lex = cs * dx + sn * dy
+    ley = sn * dx - cs * dy
+    leyaw = normalize_angle(-(eyaw - syaw))
 
-    symmetries = [
-        (alpha, beta, False, False), 
-        (normalize_angle(-alpha - math.pi), normalize_angle(-beta - math.pi), True, False), 
-        (normalize_angle(-alpha), normalize_angle(-beta), False, True), 
-        (normalize_angle(alpha + math.pi), normalize_angle(beta + math.pi), True, True) 
-    ]
-    
-    for f in [LSL, RSR, LSR, RSL, CCC_FBF]:
+    D = math.hypot(lex, ley)
+    d = D / c
+    phi = math.atan2(ley, lex)
+
+    alpha = normalize_angle(-phi)
+    beta = normalize_angle(leyaw - phi)
+
+    symmetries = (
+        (alpha, beta, False, False),
+        (normalize_angle(-alpha - math.pi), normalize_angle(-beta - math.pi), True, False),
+        (normalize_angle(-alpha), normalize_angle(-beta), False, True),
+        (normalize_angle(alpha + math.pi), normalize_angle(beta + math.pi), True, True),
+    )
+
+    best_p = None
+    min_l = float("inf")
+    max_allowed_l = D * 3.0 + 25.0
+
+    for func in _RS_FUNCS:
         for a, b, is_timeflip, is_reflect in symmetries:
-            res = f(a, b, d)
-            if res:
-                t, p, q, m = res
-                if is_timeflip: t, p, q = -t, -p, -q
-                if is_reflect: m = flip_modes(m)
-                l = (abs(t) + abs(p) + abs(q)) * c
-                if l < min_l and l < (D * 3.0 + 25.0): 
-                    min_l = l
-                    best_p = RSPath([t, p, q], m, l)
+            res = func(a, b, d)
+            if not res:
+                continue
+            t, p, q, m = res
+            if is_timeflip:
+                t, p, q = -t, -p, -q
+            if is_reflect:
+                m = _flip_modes(m)
+            length = (abs(t) + abs(p) + abs(q)) * c
+            if length < min_l and length < max_allowed_l:
+                min_l = length
+                best_p = RSPath([t, p, q], m, length)
 
     if best_p:
         best_p.x, best_p.y, best_p.yaw = generate_rs_points(best_p, c, sx, sy, syaw)
         return best_p
     return None
 
+
 def generate_rs_points(path, c, sx, sy, syaw):
-    px, py, pyaw = [sx], [sy], [syaw]
+    px = [sx]
+    py = [sy]
+    pyaw = [syaw]
     cx, cy, cyaw = sx, sy, syaw
+    step = 0.1
+
     for i, mode in enumerate(path.modes):
-        L = path.lengths[i] * c
-        gear = 1 if L >= 0 else -1
-        abs_L = abs(L)
-        step = 0.1 
-        n = max(1, int(abs_L / step))
-        d_step = abs_L / n
-        steer = -1 if mode == 'L' else (1 if mode == 'R' else 0)
+        seg_len = path.lengths[i] * c
+        gear = 1.0 if seg_len >= 0.0 else -1.0
+        abs_len = abs(seg_len)
+        n = max(1, int(abs_len / step))
+        d_step = (abs_len / n) * gear
+        steer = -1.0 if mode == "L" else (1.0 if mode == "R" else 0.0)
+        dyaw = (d_step / c) * steer if mode != "S" else 0.0
+
         for _ in range(n):
-            cx += d_step * gear * math.cos(cyaw)
-            cy += d_step * gear * math.sin(cyaw)
-            if mode != 'S': cyaw += (d_step * gear / c) * steer
-            px.append(cx); py.append(cy); pyaw.append(normalize_angle(cyaw))
+            cx += d_step * math.cos(cyaw)
+            cy += d_step * math.sin(cyaw)
+            if dyaw != 0.0:
+                cyaw = normalize_angle(cyaw + dyaw)
+            px.append(cx)
+            py.append(cy)
+            pyaw.append(cyaw)
+
     return px, py, pyaw
 
-# ========================================================
-# TỐI THIỂU HÓA GÓC GIỮA QUỸ ĐẠO THỰC TẾ VÀ XƯƠNG SỐNG WAYPOINT
-# ========================================================
+
+# ==========================================
+# GÓC TIẾP TUYẾN & CHI PHÍ ĐỘ ĐỒNG HƯỚNG WAYPOINT
+# ==========================================
 def get_nearest_waypoint_tangent(x, y, waypoints):
-    """
-    Tìm góc hướng (tangent angle) của đoạn thẳng waypoint gần tọa độ (x, y) nhất.
-    Chỉ lấy GÓC HƯỚNG của hành lang, không ép xe phải nằm đè lên waypoint.
-    """
+    """Trả về góc tiếp tuyến của đoạn nối Waypoint gần (x, y) nhất."""
     if not waypoints or len(waypoints) < 2:
         return None
-        
-    min_dist_sq = float('inf')
-    best_wp_yaw = 0.0
-    
+
+    min_dist_sq = float("inf")
+    best_dx = 0.0
+    best_dy = 0.0
+    found = False
+
     for i in range(len(waypoints) - 1):
         ax, ay = waypoints[i][0], waypoints[i][1]
-        bx, by = waypoints[i+1][0], waypoints[i+1][1]
-        
-        dx, dy = bx - ax, by - ay
-        l2 = dx*dx + dy*dy
-        if l2 == 0:
+        bx, by = waypoints[i + 1][0], waypoints[i + 1][1]
+        dx = bx - ax
+        dy = by - ay
+        l2 = dx * dx + dy * dy
+        if l2 == 0.0:
             continue
-            
-        # Chiếu (x, y) lên đoạn thẳng AB để tìm đoạn xương sống tương ứng
-        t = max(0.0, min(1.0, ((x - ax)*dx + (y - ay)*dy) / l2))
-        proj_x = ax + t * dx
-        proj_y = ay + t * dy
-        dist_sq = (x - proj_x)**2 + (y - proj_y)**2
-        
+
+        t = ((x - ax) * dx + (y - ay) * dy) / l2
+        if t < 0.0:
+            t = 0.0
+        elif t > 1.0:
+            t = 1.0
+
+        px = ax + t * dx
+        py = ay + t * dy
+        dist_sq = (x - px) * (x - px) + (y - py) * (y - py)
         if dist_sq < min_dist_sq:
             min_dist_sq = dist_sq
-            best_wp_yaw = math.atan2(dy, dx)
-            
-    return best_wp_yaw
+            best_dx = dx
+            best_dy = dy
+            found = True
 
-def calc_trajectory_angle_cost(path_x, path_y, path_yaw, waypoints, 
-                               curr_steer=0.0, prev_steer=0.0, 
-                               w_angle=20.0, w_smooth=15.0):
+    return math.atan2(best_dy, best_dx) if found else None
+
+
+def calc_trajectory_angle_cost(
+    path_x,
+    path_y,
+    path_yaw,
+    waypoints,
+    curr_steer=0.0,
+    prev_steer=0.0,
+    w_angle=20.0,
+    w_smooth=15.0,
+):
+    steer_jerk_cost = (curr_steer - prev_steer) ** 2
     if not waypoints or len(waypoints) < 2 or not path_x:
-        return w_smooth * ((curr_steer - prev_steer) ** 2)
-        
+        return w_smooth * steer_jerk_cost
+
     total_angle_error = 0.0
     n_pts = len(path_x)
-    
-    # Luôn so sánh góc MŨI XE (path_yaw) với hướng tiếp tuyến của Waypoint
-    # để ép xe phải xoay mũi về đúng chiều đường A* chứ không được đi lùi suốt tuyến
     for i in range(n_pts):
         wp_yaw = get_nearest_waypoint_tangent(path_x[i], path_y[i], waypoints)
         if wp_yaw is not None:
-            d_theta = path_yaw[i] - wp_yaw
-            total_angle_error += (1.0 - math.cos(d_theta))
-            
-    mean_angle_error = total_angle_error / n_pts
-    steer_jerk_cost = (curr_steer - prev_steer) ** 2
-    
-    return w_angle * mean_angle_error + w_smooth * steer_jerk_cost
+            total_angle_error += 1.0 - math.cos(path_yaw[i] - wp_yaw)
+
+    return w_angle * (total_angle_error / n_pts) + w_smooth * steer_jerk_cost
